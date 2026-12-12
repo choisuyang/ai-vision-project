@@ -4,7 +4,7 @@ Jetson Orin Nano와 RealSense D435로 **물체의 3D 위치·잡는 방향과 �
 
 마지막 시연 20판을 블라인드 정답으로 채점한 결과는 **목표 미달**입니다(판 맞음 16/20, 기준 18). 이 저장소는 맞은 것과 못 맞은 것을 숫자 그대로 적습니다.
 
-> 이 저장소에는 **코드만** 있습니다. 녹화, 학습 이미지·라벨, 모델 가중치·엔진, 사람이 나오는 그림·영상은 넣지 않았습니다. 그래서 내려받은 것만으로는 아래 숫자를 다시 낼 수 없습니다. 무엇이 더 필요한지는 [포함하지 않은 것](#포함하지-않은-것)에 적었습니다.
+> 이 저장소에는 **코드와 학습한 물체 검출 모델**이 있습니다. 녹화, 학습 이미지·라벨, TensorRT 엔진, 사람이 나오는 그림·영상은 넣지 않았습니다. 그래서 내려받은 것만으로는 아래 숫자를 다시 낼 수 없습니다. 무엇이 더 필요한지는 [포함하지 않은 것](#포함하지-않은-것)에 적었습니다.
 
 ## 장비
 
@@ -21,7 +21,7 @@ Jetson Orin Nano와 RealSense D435로 **물체의 3D 위치·잡는 방향과 �
 | 단계 | 하는 일 | 파일 |
 |---|---|---|
 | F0 작업대 평면 | 빈 작업대 깊이에서 평면을 맞춤 (RANSAC → SVD). 높이 계산의 기준 | `f023.py` |
-| 물체 검출 (B1) | YOLO11n을 실제 책상 사진 518장으로 학습 → TensorRT FP16 엔진 | `train_ladderB.py`, `export_engines.py` |
+| 물체 검출 (B1) | YOLO11n을 실제 책상 사진 518장으로 학습 → TensorRT FP16 엔진 | `train_ladderB.py`, `ladderC/export_engines.py` |
 | 3D 위치 | 깊이를 컬러에 정렬 → 박스 영역 깊이 중앙값 → 카메라 좌표 → 시간 평활(EMA) | `pos3d.py` |
 | 잡는 방향 | 작업대 평면 위 물체 윗면의 긴 변 방향(상자), 주축 방향(그 밖) | `f023.py` |
 | 손 추적 | MediaPipe 손 추적을 별도 프로세스에서 격프레임으로 | `f45.py` |
@@ -38,17 +38,39 @@ Jetson Orin Nano와 RealSense D435로 **물체의 3D 위치·잡는 방향과 �
 
 2번을 넣은 까닭은 텀블러를 감싸 쥐면 엄지가 가려져 엄지-검지 거리가 튀고, 그래서 잡기로 넘어가지 않았기 때문입니다. 들기는 물체 높이가 +3 cm 오른 것으로 보고, 물체 높이를 0.3초 넘게 못 재면 손목 높이로 대신합니다.
 
+## 모델
+
+| 파일 | 크기 | 내용 |
+|---|---|---|
+| `vision/ladderC/weights/B1_s0_last.pt` | 5.5 MB | 쓰는 모델(B1 seed 0)의 PyTorch 가중치. sha1 `7e77b57414` |
+| `vision/ladderC/fp16/B1_s0_last.onnx` | 10.6 MB | 같은 가중치를 엔진으로 바꿀 때 나온 ONNX (640×640, 배치 1). sha1 `ecbf0c08c5` |
+
+- **찾는 것**: `tumbler`(텀블러), `box`(상자), `mouse`(마우스) 3종. 한 책상에서 찍은 이 물체들로만 학습해서 다른 물체나 다른 텀블러·상자·마우스에는 맞지 않을 수 있습니다.
+- **학습 출발점**: YOLO11n. Ultralytics가 공개한 기본 가중치 `yolo11n.pt`에서 시작했고, 그 파일은 여기에 넣지 않았습니다(Ultralytics 배포처에서 받습니다).
+- **학습 데이터**: 실제 책상 사진 518장(검증 90장). 사람 손이 나와서 **포함하지 않았습니다**.
+- **TensorRT 엔진(.engine)은 넣지 않았습니다.** 엔진은 만든 장비와 TensorRT 버전에 묶여서 다른 곳에서는 쓸 수 없습니다. Jetson에서 직접 만듭니다.
+
+```bash
+cd vision/ladderC
+mv fp16 fp16_onnx        # export_engines.py는 fp16/ 폴더가 이미 있으면 멈춥니다
+YOLO_AUTOINSTALL=false python3 export_engines.py fp16
+```
+
+`export_engines.py`는 `weights/B1_s0_last.pt`에서 ONNX를 거쳐 `fp16/B1_s0_last.engine`을 만듭니다(Ultralytics export, `half=True`, `simplify=False`). 측정에 쓴 Jetson에서는 약 7분(441초) 걸렸습니다. 들어 있는 ONNX는 이때 생긴 중간 파일입니다. ONNX에서 바로 엔진을 만드는 것(`trtexec` 등)은 이 프로젝트에서 해 보지 않았습니다.
+
+모델 파일 안에는 Ultralytics가 적어 둔 라이선스 표시(AGPL-3.0)와 학습 때의 자료 폴더 경로가 들어 있습니다.
+
 ## 폴더
 
-모든 스크립트는 `vision/` 한 폴더에 있습니다. Jetson의 `~/vision`과 같은 배치이고, 스크립트끼리 같은 폴더에서 서로 불러 쓰기 때문에 나누지 않았습니다.
+스크립트는 `vision/`에 있고, 엔진을 만들고 재는 것 몇 개와 모델은 `vision/ladderC/`에 있습니다. Jetson의 `~/vision`과 같은 배치이고, 스크립트끼리 같은 폴더에서 서로 불러 쓰기 때문에 더 나누지 않았습니다.
 
 | 묶음 | 파일 |
 |---|---|
 | 실시간 (Jetson) | `dashboard.py`, `f45.py`, `f023.py`, `pos3d.py`, `rawrec.py`, `record_bag.py`, `snap_now.py`, `start_dashboard.sh`, `stop_dashboard.sh` |
 | 녹화 재생·평가 | `eval_f45.py`, `score_demo20.py`, `measure_f23.py`, `grip_run.py`, `grip_compare.py`, `f5_holds.py`, `grasp_pair.py`, `grasp_eval.py`, `pos10_tumbler.py`, `move_a5_eval.py`, `move_a5_plot.py`, `mark_angle.py`, `shoot_d.py` |
 | 학습 데이터·학습 | `extract_frames.py`, `auto_label.py`, `make_review.py`, `make_confirmed.py`, `make_subset.py`, `augment_frames.py`, `train_ladderB.py`, `eval_ladderB.py` |
-| 엔진·속도 | `export_engines.py`, `run_export.sh`, `eval_ladderC.py`, `bench_engine.py`, `hand_speed.py`, `live_fps.py`, `live_fps30.py`, `run_live30.sh`, `run_measure.sh`, `rec_fps_test.py`, `rec_fps_test30.py`, `rec_comp_test.py`, `bag_gaps.py` |
-| 녹화 파일 읽기 | `read_db3_pc.py`, `rs_play_align_pc.py`, `dump_frames.py`, `dump_align.py` |
+| 엔진·속도 | `ladderC/` 안: `export_engines.py`, `run_export.sh`, `eval_ladderC.py`, `live_fps.py`, `rec_fps_test.py`, `run_measure.sh`, `dump_align.py` / `vision/` 안: `bench_engine.py`, `hand_speed.py`, `live_fps30.py`, `run_live30.sh`, `rec_fps_test30.py`, `rec_comp_test.py`, `bag_gaps.py` |
+| 녹화 파일 읽기 | `read_db3_pc.py`, `rs_play_align_pc.py`, `dump_frames.py` |
 | 로봇팔 관점·MuJoCo (PC) | `pregrasp_mvp1.py`, `pregrasp_targets.py`, `pregrasp_mujoco.py` |
 | 물체 위치 정답 측정 (PC) | `posgt_paper.py`, `posgt_analyze.py`, `posgt_tumbler_height.py` |
 | 시험 | `test_f45.py`, `test_f45_wrap.py`, `test_score_demo20.py`, `test_posgt.py`, `test_pregrasp_mvp1.py`, `test_pregrasp_mujoco.py`, `test_dashboard_default.py`, `test_dashboard_f5auto.py`, `test_dashboard_guide.py`, `test_augment_frames.py`, `test_auto_label.py` |
@@ -63,12 +85,12 @@ Jetson Orin Nano와 RealSense D435로 **물체의 3D 위치·잡는 방향과 �
 ```bash
 cd vision
 ./start_dashboard.sh                      # 기본 모델: ladderC/fp16/B1_s0_last.engine
-./start_dashboard.sh --model yolo11n.pt   # 다른 모델로
+./start_dashboard.sh --model ladderC/weights/B1_s0_last.pt   # 엔진 없이 가중치로
 ./stop_dashboard.sh
 ```
 
 - PC 브라우저에서 `http://192.168.55.1:8080`을 엽니다. USB 링크 주소에만 열리고, 그 주소가 없으면 시작하지 않습니다.
-- 모델 파일은 저장소에 없습니다. 직접 학습해 `vision/ladderC/fp16/`에 두거나 `--model`로 지정합니다.
+- 기본 모델인 엔진(`ladderC/fp16/B1_s0_last.engine`)은 저장소에 없습니다. 위 [모델](#모델) 절대로 먼저 만들거나, `--model ladderC/weights/B1_s0_last.pt`로 PyTorch 가중치를 그대로 씁니다(더 느림).
 - 작업대 평면(`plane.json`)은 화면에서 빈 작업대로 한 번 잡습니다.
 
 ### 녹화 재생·평가 (Jetson)
@@ -150,7 +172,8 @@ python -X utf8 test_pregrasp_mujoco.py   # mujoco 필요
 |---|---|---|
 | 녹화(.db3)와 판별 기록 | 사람 손·몸이 나옴 | `record_bag.py`나 확인 화면으로 직접 녹화 |
 | 학습 이미지·라벨 | 사람 손이 나옴 | `extract_frames.py` → `auto_label.py` → `make_review.py` → `make_confirmed.py` |
-| 모델 가중치·엔진 (.pt, .engine) | 큰 파일이고 엔진은 장비마다 새로 만들어야 함 | `train_ladderB.py` → `export_engines.py` |
+| TensorRT 엔진 (.engine) | 만든 장비와 TensorRT 버전에 묶임 | `ladderC/export_engines.py` ([모델](#모델) 절) |
+| 기본 가중치 `yolo11n.pt` | Ultralytics가 공개한 파일 | Ultralytics 배포처 |
 | MediaPipe 패키지 사본(`.mp_legacy/`)과 손 모델 | 남의 패키지 사본, 58 MB | `pip install --target vision/.mp_legacy mediapipe==0.10.18` (`f45.py`가 이 폴더의 `mediapipe.solutions`를 씀) |
 | 그림·영상 | 사람이 나오는 것은 넣지 않음. 이 저장소에는 그림이 없음 | — |
 | `plane.json`, `dashboard_state.json`, 로그 | 현장 설정 | 확인 화면에서 다시 잡음. 모양은 `plane.example.json` |

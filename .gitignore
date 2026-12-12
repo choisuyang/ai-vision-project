@@ -7,10 +7,14 @@ bags/
 *.pt
 *.onnx
 *.engine
+!vision/ladderC/weights/B1_s0_last.pt
+!vision/ladderC/fp16/B1_s0_last.onnx
 *.task
 *.tflite
 models/
-ladderC/
+vision/ladderC/data/
+vision/ladderC/bench_images/
+vision/ladderC/int8/
 .mp_legacy/
 # 학습 데이터, 실행 결과, 그림·영상
 datasets/
