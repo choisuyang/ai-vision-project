@@ -1,0 +1,15 @@
+# 참고용 목록입니다. 아래 판은 측정에 쓴 장비에서 확인한 값이고, 그대로 설치된다는 보장은 없습니다.
+#
+# Jetson Orin Nano (JetPack 6.2, Python 3.10) — vision/ 의 실시간 화면·녹화·평가
+numpy==1.26.4
+opencv-python==4.11.0.86
+ultralytics==8.4.227
+mediapipe==0.10.18   # f45.py는 vision/.mp_legacy 에 따로 설치한 이 판의 mediapipe.solutions 를 씁니다
+Flask==3.1.3
+matplotlib
+Pillow
+# torch 2.11.0, torchvision 0.26.0, tensorrt 10.3.0 은 Jetson용 빌드를 따로 설치합니다 (pip 기본 휠 아님).
+# pyrealsense2 2.59.2 는 librealsense를 소스에서 빌드해 썼습니다.
+#
+# PC (Python 3.12) — 학습, 분석, MuJoCo 재생
+# mujoco            # pregrasp_mujoco.py, test_pregrasp_mujoco.py 에만 필요

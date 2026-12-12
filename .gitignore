@@ -1,0 +1,41 @@
+# 녹화와 그 기록 (사람 손·몸이 나온다)
+bags/
+*.db3
+*.bag
+*_f6.jsonl
+# 모델 가중치·엔진
+*.pt
+*.onnx
+*.engine
+*.task
+*.tflite
+models/
+ladderC/
+.mp_legacy/
+# 학습 데이터, 실행 결과, 그림·영상
+datasets/
+runs/
+out*/
+*.jpg
+*.jpeg
+*.png
+*.mp4
+*.avi
+*.npz
+*.ply
+# 현장 설정과 로그
+plane.json
+dashboard_state.json
+logs/
+*.log
+*.pid
+# 작업용·백업
+backup/
+*.new
+*.bak
+*.tgz
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env

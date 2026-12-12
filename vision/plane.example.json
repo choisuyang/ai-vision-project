@@ -1,0 +1,21 @@
+{
+ "n": [-0.046957773967789634, -0.6201969236573853, -0.7830394264338836],
+ "d": 523.6981879995985,
+ "inlier_ratio": 0.5890447348847094,
+ "rms_mm": 1.7044436077316483,
+ "n_points": 18822,
+ "camera_height_mm": 523.6981879995985,
+ "look_down_deg": 51.539711032214356,
+ "valid_pct": 98.02669270833333,
+ "at": "2026-12-12T18:31:32",
+ "by": "example",
+ "frames": 31,
+ "seconds": 1.0,
+ "excluded_boxes": 0,
+ "K": [617.855, 618.313, 333.367, 242.72],
+ "camera_fps": 30,
+ "serial": "000000000000",
+ "settings": {"align": true, "roi_median": 30.0, "roi_trim_cm": 5.0, "filters": false, "ema": 0.3, "roi_min_valid": 0.1},
+ "method": "화소별 중앙값 → 4화소마다 한 점, RANSAC 300번·문턱 5mm → 안쪽 점 SVD",
+ "code": "f081ce2754"
+}
